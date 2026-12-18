@@ -1,4 +1,4 @@
-name: MiZaRi Windows release
+﻿name: MiZaRi Windows release
 
 # Checks for a newer stable OpenCode release and builds a signed MiZaRi update for Windows x64.
 # Manual runs rebuild the current upstream version as the next -mizari.N revision (tick force).
@@ -49,7 +49,7 @@ jobs:
   build-windows:
     needs: prepare
     if: needs.prepare.outputs.publish == 'true'
-    runs-on: windows-2025
+    runs-on: windows-latest
     timeout-minutes: 240
     env:
       OPENCODE_RUNE_VERSION: ${{ needs.prepare.outputs.version }}
