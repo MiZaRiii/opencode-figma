@@ -1,0 +1,12 @@
+id = "figma-view"
+name = "Figma"
+version = "0.3.0-rune.1"
+contract = "1.17"
+description = "Figma beside the native OpenCode conversation, with a floating chat card"
+entry = "init.js"
+capabilities = ["embeds"]
+os = ["windows"]
+
+[[stores]]
+name = "layout"
+scope = "global"

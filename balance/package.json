@@ -1,0 +1,25 @@
+{
+  "name": "opencode-balance",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc": "./src/rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": ["src", "gui"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p gui/tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "test:rune": "node test/rune.demo.mjs",
+    "test:server": "node test/server.smoke.mjs"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
+  }
+}

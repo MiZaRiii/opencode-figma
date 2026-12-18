@@ -1,0 +1,7 @@
+id = "balance"
+name = "Balance"
+version = "0.2.0"
+contract = "1.17"
+description = "Остатки лимитов ChatGPT, выбор аккаунта и баланс DeepSeek"
+entry = "init.js"
+capabilities = ["server-write"]

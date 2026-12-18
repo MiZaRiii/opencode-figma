@@ -1,0 +1,9 @@
+{
+  "extends": "@opencode/plugin/gui-experimental/tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "skipLibCheck": true
+  },
+  "files": ["../node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
+  "include": ["./**/*.js"]
+}

@@ -4,12 +4,18 @@ import { homedir } from 'node:os'
 import { join, normalize } from 'node:path'
 
 const mine = import.meta.dirname
-const src = join(mine, 'opencode-plugin')
-const configDir = join(homedir(), '.config', 'opencode')
+const args = process.argv.slice(2)
+if (args.some(arg => !['--rune', '--install', '--disable'].includes(arg)) ||
+    (args.includes('--install') && args.includes('--disable'))) {
+  throw Error('node setup-opencode.mjs [--rune] [--install | --disable]')
+}
+const rune = args.includes('--rune')
+const src = join(mine, rune ? 'rune' : 'opencode-plugin')
+const configDir = process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode')
 const configPath = join(configDir, 'opencode.json')
-const install = join(configDir, 'local', 'figma-view')
-const entry = './local/figma-view'
-const mode = process.argv[2] || '--install'
+const entry = rune ? './local/figma-view-rune' : './local/figma-view'
+const install = join(configDir, entry)
+const mode = args.includes('--disable') ? '--disable' : '--install'
 const read = p => readFileSync(p, 'utf8')
 const writeAtomic = (file, contents) => {
   const temp = file + '.figma-view.tmp'
@@ -17,19 +23,25 @@ const writeAtomic = (file, contents) => {
   renameSync(temp, file)
 }
 
-function updateConfig(remove) {
+const target = p => typeof p === 'string' ? p : Array.isArray(p) ? p[0] : p?.package
+function readConfig() {
   const raw = existsSync(configPath) ? read(configPath) : ''
-  let config = raw.trim() ? JSON.parse(raw) : { $schema: 'https://opencode.ai/config.json' }
+  const config = raw.trim() ? JSON.parse(raw) : { $schema: 'https://opencode.ai/config.json' }
+  if (!config || Array.isArray(config) || typeof config !== 'object') throw Error('Ожидается объект в opencode.json')
   if (config.plugins !== undefined && !Array.isArray(config.plugins)) throw Error('Поле plugins в opencode.json должно быть массивом')
-  const plugins = config.plugins || []
-  const has = plugins.includes(entry)
+  return { raw, config, plugins: config.plugins || [] }
+}
+
+function updateConfig(remove) {
+  const { raw, config, plugins } = readConfig()
+  const has = plugins.some(p => target(p) === entry)
   if (remove ? !has : has) return false
   if (raw.trim()) {
-    const backup = configPath + '.before-figma-view-' + new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)
-    writeFileSync(backup, raw)
+    const backup = configPath + '.before-figma-view-' + new Date().toISOString().replace(/[-:.TZ]/g, '')
+    writeFileSync(backup, raw, { flag: 'wx' })
     console.log('Резервная копия конфигурации: ' + backup)
   }
-  config.plugins = remove ? plugins.filter(x => x !== entry) : [...plugins, entry]
+  config.plugins = remove ? plugins.filter(p => target(p) !== entry) : [...plugins, entry]
   writeAtomic(configPath, JSON.stringify(config, null, 2) + '\n')
   console.log((remove ? 'Удалено из' : 'Добавлено в') + ' plugins: ' + entry)
   return true
@@ -44,6 +56,21 @@ if (mode === '--disable') {
 
 const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number)
 if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 15)) throw Error('Нужен Node.js 22.15 или новее. Установленный: ' + process.versions.node)
+const other = rune ? './local/figma-view' : './local/figma-view-rune'
+if (readConfig().plugins.some(p => target(p) === other)) {
+  throw Error(`Уже подключён ${other}. Проверь его версию и отключи запись: node setup-opencode.mjs ${rune ? '' : '--rune '}--disable`)
+}
+if (rune) {
+  // Local GUI-only packages are discovered by their root plugin.toml in Rune 2.6.3.
+  const files = ['icons/figma.svg', 'init.js', 'plugin.toml'].map(name => [name, read(join(src, name))])
+  const jsonc = join(configDir, 'opencode.jsonc')
+  if (existsSync(jsonc)) throw Error(`Для JSONC добавь "${entry}" в plugins вручную после копирования rune в ${install}.`)
+  mkdirSync(join(install, 'icons'), { recursive: true })
+  for (const [name, content] of files) writeAtomic(join(install, name), content)
+  updateConfig(false)
+  console.log(`Пробная версия Figma для Rune: ${install}. В OpenCode разреши запуск плагина с доступом к встроенному браузеру.`)
+  process.exit(0)
+}
 if (!existsSync(join(src, 'gui-experimental.cjs')) || !existsSync(join(src, 'package.json'))) throw Error('Запусти установку из корня репозитория (файл setup-opencode.mjs должен лежать рядом с папкой opencode-plugin)')
 
 mkdirSync(install, { recursive: true })
