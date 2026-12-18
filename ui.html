@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenCode for Figma</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+      font-size: 12px;
+      --bg: #f7f7f6;
+      --surface: #fff;
+      --surface-alt: #f1f1ef;
+      --text: #191919;
+      --muted: #686864;
+      --line: #e5e5e2;
+      --accent: #212121;
+      --accent-text: #fff;
+      --danger: #b34438;
+      --shadow: 0 6px 24px rgba(0,0,0,.07);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #202020; --surface: #292929; --surface-alt: #333333;
+        --text: #f1f1ee; --muted: #aaa9a5; --line: #414141;
+        --accent: #ededeb; --accent-text: #181818; --danger: #f29c92;
+        --shadow: 0 6px 24px rgba(0,0,0,.18);
+      }
+    }
+    :root.figma-dark, body.figma-dark, :root[data-theme="dark"], body[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #202020; --surface: #292929; --surface-alt: #333333;
+      --text: #f1f1ee; --muted: #aaa9a5; --line: #414141;
+      --accent: #ededeb; --accent-text: #181818; --danger: #f29c92;
+      --shadow: 0 6px 24px rgba(0,0,0,.18);
+    }
+    :root.figma-light, body.figma-light, :root[data-theme="light"], body[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f7f7f6; --surface: #fff; --surface-alt: #f1f1ef;
+      --text: #191919; --muted: #686864; --line: #e5e5e2;
+      --accent: #212121; --accent-text: #fff; --danger: #b34438;
+      --shadow: 0 6px 24px rgba(0,0,0,.07);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); }
+    button, select, textarea, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .42; }
+    :focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+    .hidden { display: none !important; }
+    .icon { width: 16px; height: 16px; flex: none; }
+    .mark { width: 22px; height: 22px; flex: none; color: var(--text); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #5eaa79; flex: none; }
+    .dot.off { background: var(--muted); }
+    .dot.busy { background: #dbab57; animation: pulse 1.3s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+
+    #compact {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; height: 44px; padding: 0 12px;
+      border: 0; background: var(--surface); text-align: left;
+    }
+    #compact:hover { background: var(--surface-alt); }
+    .compact-copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+    .compact-name { font-size: 11px; font-weight: 650; letter-spacing: -.02em; white-space: nowrap; }
+    .compact-state { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .compact-right { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); }
+
+    #panel { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg); }
+    header { flex: none; padding: 14px 16px 11px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .heading { display: flex; align-items: center; gap: 9px; }
+    .heading-copy { min-width: 0; flex: 1; }
+    .title { font-size: 13px; font-weight: 650; letter-spacing: -.025em; }
+    .subtle { color: var(--muted); font-size: 11px; }
+    .heading .subtle { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+    .icon-button:hover { color: var(--text); background: var(--surface-alt); }
+    .toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 27px; gap: 6px; margin-top: 14px; }
+    select, .field-input { width: 100%; min-width: 0; height: 29px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); outline: none; }
+    select:focus, .field-input:focus { border-color: var(--muted); }
+    .model-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,104px); gap: 6px; margin-top: 6px; }
+    .meta-row { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 11px; }
+    .meta-row .subtle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #selection { margin-left: auto; max-width: 45%; text-align: right; }
+    #messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 19px 16px 14px; }
+    .empty { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: 100%; min-height: 185px; gap: 8px; color: var(--muted); padding: 0 4px; }
+    .empty strong { font-size: 18px; color: var(--text); font-weight: 600; letter-spacing: -.02em; }
+    .empty p { line-height: 1.5; margin: 0; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .suggestions button { background: var(--surface); color: var(--text); border-radius: 16px; border: 1px solid var(--line); padding: 6px 11px; }
+    .suggestions button:hover { border-color: var(--muted); }
+    #alerts { max-height: 43%; overflow-y: auto; }
+    .message { margin-bottom: 18px; }
+    .message-label { color: var(--muted); font-size: 10px; margin-bottom: 6px; }
+    .message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.48; font-size: 13px; }
+    .message.user { margin-left: 36px; padding: 10px 12px; background: var(--surface-alt); border-radius: 12px 12px 3px 12px; }
+    .message.assistant { padding-right: 6px; }
+    .thinking { display: flex; align-items: center; gap: 7px; color: var(--muted); margin: 0 0 12px; font-size: 11px; }
+    .notice { margin: 0 16px 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 11px; line-height: 1.4; }
+    .notice.error { color: var(--danger); }
+    .notice-title { font-weight: 650; color: var(--text); margin-bottom: 4px; }
+    .notice-detail { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notice-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
+    .small-button { border: 1px solid var(--line); border-radius: 6px; background: var(--surface-alt); padding: 5px 9px; }
+    .small-button:hover { border-color: var(--muted); }
+    .field { display: block; margin-top: 9px; }
+    .field-label { display: block; margin-bottom: 4px; }
+    .field-description { display: block; color: var(--muted); margin-bottom: 5px; }
+    .field textarea { width: 100%; min-height: 48px; resize: vertical; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .field-check { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+    .field-check input { accent-color: var(--accent); }
+    footer { flex: none; padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+    .composer { border: 1px solid var(--line); border-radius: 11px; background: var(--bg); box-shadow: var(--shadow); }
+    .composer:focus-within { border-color: var(--muted); }
+    #prompt { display: block; width: 100%; height: 56px; max-height: 130px; min-height: 54px; padding: 11px 12px 4px; border: 0; outline: 0; resize: none; background: transparent; font-size: 13px; line-height: 1.45; }
+    #prompt::placeholder { color: var(--muted); }
+    .composer-bottom { display: flex; align-items: center; gap: 7px; padding: 2px 6px 6px 11px; color: var(--muted); }
+    .composer-bottom .subtle { flex: 1; }
+    .send-button { display: flex; align-items: center; justify-content: center; width: 27px; height: 27px; border: 0; border-radius: 7px; background: var(--accent); color: var(--accent-text); }
+    .send-button:hover:not(:disabled) { opacity: .82; }
+    .footer-hint { margin-top: 8px; padding-left: 3px; color: var(--muted); font-size: 11px; }
+    .link-button { border: 0; padding: 0; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <button id="compact" type="button" aria-label="Открыть чат OpenCode" aria-expanded="false">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 4.5h11v15h-11zM3 8h3.5M17.5 16H21M9.4 9.5l-2.2 2.5 2.2 2.5m5.2-5 2.2 2.5-2.2 2.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="compact-copy"><span class="compact-name">OpenCode</span><span class="compact-state" id="compact-status">Подключение…</span></span>
+    <span class="compact-right"><span class="dot off" id="compact-dot"></span><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 10 3-3 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+  <div id="panel" class="hidden">
+    <header>
+      <div class="heading">
+        <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 4.5h11v15h-11zM3 8h3.5M17.5 16H21M9.4 9.5l-2.2 2.5 2.2 2.5m5.2-5 2.2 2.5-2.2 2.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="heading-copy"><div class="title">OpenCode <span class="subtle">for Figma</span></div></div>
+        <button id="collapse" class="icon-button" type="button" aria-label="Свернуть панель" title="Свернуть"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="toolbar">
+        <select id="project" aria-label="Проект" title="Проект"></select>
+        <select id="session" aria-label="Сессия" title="Сессия"></select>
+        <button id="new" class="icon-button" type="button" aria-label="Новая сессия" title="Новая сессия"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="model-row">
+        <select id="model" aria-label="Модель" title="Модель"></select>
+        <select id="variant" aria-label="Усилие модели" title="Вариант / effort"></select>
+      </div>
+      <div class="meta-row"><span class="dot off" id="dot"></span><span class="subtle" id="status">Подключение…</span><span class="subtle" id="selection">Ничего не выделено</span></div>
+    </header>
+    <main id="messages" role="log" aria-label="Сообщения" aria-live="polite"></main>
+    <div id="alerts"></div>
+    <footer>
+      <div class="composer">
+        <textarea id="prompt" aria-label="Сообщение агенту" placeholder="Спросите о макете или вставьте текст…" spellcheck="true"></textarea>
+        <div class="composer-bottom"><span class="subtle" id="composer-hint">Enter — отправить · Shift+Enter — строка</span><button id="send" class="send-button" type="button" aria-label="Отправить" title="Отправить"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="stop" class="send-button hidden" type="button" aria-label="Остановить" title="Остановить"><svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg></button></div>
+      </div>
+      <div class="footer-hint"><button id="plugin-help" class="link-button" type="button">Найти плагин в Figma</button></div>
+    </footer>
+  </div>
+  <!--BRIDGE-->
+  <script>
+    (() => {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const ui = Object.fromEntries(['compact','compact-status','compact-dot','panel','collapse','project','session','new','model','variant','dot','status','selection','messages','alerts','prompt','send','stop','composer-hint','plugin-help'].map(id => [id, $(id)]));
+      const sizes = { compact: [244, 44], expanded: [410, 600] };
+      const state = { connected: false, directory: '', projects: [], sessions: [], sessionID: '', models: [], model: {}, busy: false, status: '', messages: [], permission: null, form: null };
+      let expanded = false, hoverTimer = null, suppressHover = false, messageSignature = null, alertSignature = null;
+      let draftRevision = 0, pendingPrompt = null, errorMessage = '';
+      const send = (type, payload = {}) => { if (window.oc && typeof window.oc.send === 'function') window.oc.send(type, payload); };
+      const node = (tag, className, text) => {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+      };
+      function expand() {
+        clearTimeout(hoverTimer);
+        if (expanded) return;
+        expanded = true;
+        ui.compact.classList.add('hidden');
+        ui.panel.classList.remove('hidden');
+        ui.compact.setAttribute('aria-expanded', 'true');
+        send('resize', { width: sizes.expanded[0], height: sizes.expanded[1] });
+        requestAnimationFrame(() => { ui.prompt.focus(); ui.messages.scrollTop = ui.messages.scrollHeight; });
+      }
+      function collapse() {
+        clearTimeout(hoverTimer);
+        suppressHover = true;
+        expanded = false;
+        ui.panel.classList.add('hidden');
+        ui.compact.classList.remove('hidden');
+        ui.compact.setAttribute('aria-expanded', 'false');
+        send('resize', { width: sizes.compact[0], height: sizes.compact[1] });
+      }
+      ui.compact.addEventListener('click', expand);
+      ui.compact.addEventListener('mouseenter', () => {
+        if (!suppressHover) hoverTimer = setTimeout(expand, 550);
+      });
+      ui.compact.addEventListener('mouseleave', () => {
+        clearTimeout(hoverTimer);
+        suppressHover = false;
+      });
+      ui.collapse.addEventListener('click', collapse);
+
+      function setOptions(el, entries, value) {
+        const signature = JSON.stringify(entries);
+        if (el.dataset.options !== signature) {
+          el.replaceChildren(...entries.map(([key, label]) => {
+            const option = node('option', '', label);
+            option.value = key;
+            return option;
+          }));
+          el.dataset.options = signature;
+        }
+        if (el.value !== value) el.value = value;
+      }
+      const modelKey = model => JSON.stringify([model.providerID, model.modelID]);
+      function renderSelectors() {
+        setOptions(ui.project, state.projects.length
+          ? state.projects.map(p => [p.directory, p.name || p.directory])
+          : [[state.directory || '', state.directory || 'Нет проектов']], state.directory);
+        setOptions(ui.session, [['', 'Новая сессия'], ...state.sessions.map(s => [s.id, s.title || s.id])], state.sessionID || '');
+        setOptions(ui.model, state.models.length
+          ? state.models.map(m => [modelKey(m), m.name || m.modelID])
+          : [['', 'Нет моделей']], state.model.providerID ? modelKey(state.model) : '');
+        const selected = state.models.find(m => m.providerID === state.model.providerID && m.modelID === state.model.modelID);
+        const variants = selected && Array.isArray(selected.variants) ? selected.variants : [];
+        setOptions(ui.variant, [['', 'По умолч.'], ...variants.map(v => [v, v])], state.model.variant || '');
+        ui.variant.disabled = !state.connected || !variants.length;
+        ui.project.disabled = state.busy || !state.connected || !state.projects.length;
+        ui.session.disabled = ui.new.disabled = state.busy || !state.connected;
+        ui.model.disabled = !state.connected || !state.models.length;
+      }
+      ui.project.addEventListener('change', () => send('project', { directory: ui.project.value }));
+      ui.session.addEventListener('change', () => ui.session.value ? send('session', { id: ui.session.value }) : send('new'));
+      ui.new.addEventListener('click', () => send('new'));
+      function chooseModel() {
+        if (!ui.model.value) return;
+        const [providerID, modelID] = JSON.parse(ui.model.value);
+        const payload = { providerID, modelID };
+        if (ui.variant.value) payload.variant = ui.variant.value;
+        send('model', payload);
+      }
+      ui.model.addEventListener('change', () => {
+        const [providerID, modelID] = JSON.parse(ui.model.value);
+        const selected = state.models.find(m => m.providerID === providerID && m.modelID === modelID);
+        const nextVariant = selected && selected.variants.includes(ui.variant.value) ? ui.variant.value : '';
+        setOptions(ui.variant, [['', 'По умолч.'], ...(selected?.variants || []).map(v => [v, v])], nextVariant);
+        chooseModel();
+      });
+      ui.variant.addEventListener('change', chooseModel);
+
+      function renderMessages() {
+        const signature = JSON.stringify([state.messages, state.busy, state.busy ? state.status : '']);
+        if (signature === messageSignature) return;
+        messageSignature = signature;
+        const box = ui.messages;
+        const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 70;
+        const oldTop = box.scrollTop;
+        const oldHeight = box.scrollHeight;
+        const fragment = document.createDocumentFragment();
+        if (!state.messages.length) {
+          const empty = node('div', 'empty');
+          empty.append(node('strong', '', 'Что сделать в Figma?'), node('p', '', 'Выдели слои и вставь запрос или надиктуй его через Hex.'));
+          const chips = node('div', 'suggestions');
+          for (const [title, text] of [
+            ['Проверить отступы', 'Проверь отступы в выделении. Покажи расхождения и предложи исправления.'],
+            ['Найти компоненты', 'Какие компоненты и переменные используются в выделении?'],
+            ['Собрать адаптив', 'Собери рядом мобильную версию выделенного фрейма на ширину 390 px. Сохрани компоненты, стили и переменные.']
+          ]) chips.append(actionButton(title, () => insertDraft(text)));
+          empty.append(chips);
+          fragment.append(empty);
+        } else {
+          for (const message of state.messages) {
+            const bubble = node('article', 'message ' + (message.role === 'user' ? 'user' : 'assistant'));
+            bubble.append(node('div', 'message-label', message.role === 'user' ? 'Вы' : 'OpenCode'), node('div', 'message-text', message.text || ''));
+            fragment.append(bubble);
+          }
+        }
+        if (state.busy) {
+          const thinking = node('div', 'thinking');
+          thinking.append(node('span', 'dot busy'), node('span', '', state.status || 'Агент работает…'));
+          fragment.append(thinking);
+        }
+        box.replaceChildren(fragment);
+        requestAnimationFrame(() => {
+          box.scrollTop = nearBottom ? box.scrollHeight : Math.max(0, oldTop + box.scrollHeight - oldHeight);
+        });
+      }
+      function actionButton(text, fn) {
+        const button = node('button', 'small-button', text);
+        button.type = 'button';
+        button.addEventListener('click', fn);
+        return button;
+      }
+      function renderAlerts() {
+        const signature = JSON.stringify([errorMessage, state.permission, state.form]);
+        if (signature === alertSignature) return;
+        alertSignature = signature;
+        const wrapper = document.createDocumentFragment();
+        if (errorMessage) {
+          const alert = node('div', 'notice error', errorMessage);
+          alert.setAttribute('role', 'alert');
+          const actions = node('div', 'notice-actions');
+          actions.append(actionButton('Повторить', () => { errorMessage = ''; renderAlerts(); send('retry'); }));
+          alert.append(actions);
+          wrapper.append(alert);
+        }
+        if (state.permission) {
+          const p = state.permission, alert = node('div', 'notice');
+          alert.append(node('div', 'notice-title', p.title || 'Нужно разрешение'), node('div', 'notice-detail', p.detail || ''));
+          const actions = node('div', 'notice-actions');
+          actions.append(actionButton('Разрешить один раз', () => send('permission', { id: p.id, reply: 'once' })), actionButton('Отклонить', () => send('permission', { id: p.id, reply: 'reject' })));
+          alert.append(actions);
+          wrapper.append(alert);
+        }
+        if (state.form) {
+          const formData = state.form, alert = node('form', 'notice');
+          alert.append(node('div', 'notice-title', formData.title || 'Вопрос от агента'));
+          const controls = {};
+          for (const field of (formData.fields || [])) {
+            const row = node('div', 'field');
+            row.append(node('label', 'field-label', field.label || field.id));
+            if (field.description) row.append(node('span', 'field-description', field.description));
+            const options = field.options || [];
+            if (field.type === 'boolean') {
+              const checkbox = node('input'); checkbox.type = 'checkbox';
+              const label = node('label', 'field-check'); label.append(checkbox, node('span', '', 'Да'));
+              row.append(label); controls[field.id] = () => checkbox.checked;
+            } else if (field.type === 'select') {
+              const select = node('select', 'field-input');
+              for (const option of options) {
+                const el = node('option', '', option.label); el.value = option.value; select.append(el);
+              }
+                row.append(select); controls[field.id] = () => select.value;
+                if (field.custom) {
+                  const custom = node('textarea'); custom.placeholder = 'Свой ответ';
+                  row.append(custom); controls[field.id] = () => custom.value.trim() || select.value;
+                }
+            } else if (field.type === 'multiselect') {
+              const checks = options.map(option => {
+                const checkbox = node('input'); checkbox.type = 'checkbox';
+                const label = node('label', 'field-check'); label.append(checkbox, node('span', '', option.label));
+                row.append(label); return { checkbox, value: option.value };
+              });
+              controls[field.id] = () => checks.filter(x => x.checkbox.checked).map(x => x.value);
+            } else {
+              const input = field.type === 'number' ? node('input', 'field-input') : node('textarea');
+              if (field.type === 'number') { input.type = 'number'; input.step = 'any'; }
+              row.append(input);
+              controls[field.id] = () => field.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
+            }
+            alert.append(row);
+          }
+          const actions = node('div', 'notice-actions');
+          const submit = actionButton('Ответить', () => {});
+          submit.type = 'submit';
+          actions.append(submit); alert.append(actions);
+          alert.addEventListener('submit', event => {
+            event.preventDefault();
+            const answers = {};
+            for (const [id, value] of Object.entries(controls)) answers[id] = value();
+            send('form', { id: formData.id, answers });
+          });
+          wrapper.append(alert);
+        }
+        ui.alerts.replaceChildren(wrapper);
+      }
+      function renderStatus() {
+        const label = !state.connected ? (state.status || 'Нет подключения') : state.busy ? (state.status || 'Агент работает…') : (state.status || 'Готов к вводу');
+        ui.status.textContent = label;
+        ui['compact-status'].textContent = label;
+        for (const dot of [ui.dot, ui['compact-dot']]) dot.className = 'dot ' + (!state.connected ? 'off' : state.busy ? 'busy' : '');
+        ui.send.disabled = !ui.prompt.value.trim() || !state.connected || state.busy || !!pendingPrompt;
+        ui.send.classList.toggle('hidden', state.busy);
+        ui.stop.classList.toggle('hidden', !state.busy);
+        ui['composer-hint'].textContent = state.busy ? 'Агент работает' : 'Enter — отправить · Shift+Enter — строка';
+      }
+      function render() { renderSelectors(); renderStatus(); renderMessages(); renderAlerts(); }
+      function sizePrompt() {
+        ui.prompt.style.height = 'auto';
+        ui.prompt.style.height = Math.min(130, ui.prompt.scrollHeight) + 'px';
+      }
+      ui.prompt.addEventListener('input', () => { draftRevision++; sizePrompt(); renderStatus(); });
+      function submitPrompt() {
+        const text = ui.prompt.value.trim();
+        if (!text || !state.connected || state.busy || pendingPrompt) return;
+        pendingPrompt = { value: ui.prompt.value, revision: draftRevision };
+        renderStatus();
+        send('prompt', { text });
+      }
+      ui.send.addEventListener('click', submitPrompt);
+      ui.stop.addEventListener('click', () => send('stop'));
+      ui.prompt.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !event.repeat && event.keyCode !== 229) {
+          event.preventDefault();
+          submitPrompt();
+        }
+      });
+      function insertDraft(text) {
+        ui.prompt.value += (ui.prompt.value ? '\n' : '') + text;
+        ui.prompt.dispatchEvent(new Event('input'));
+        ui.prompt.focus();
+        ui.prompt.setSelectionRange(ui.prompt.value.length, ui.prompt.value.length);
+      }
+      ui['plugin-help'].addEventListener('click', () => insertDraft('Открой плагин в Figma по имени: '));
+      if (window.oc && typeof window.oc.on === 'function') {
+        window.oc.on((type, payload = {}) => {
+          if (type === 'state') {
+            if (!state.connected && payload.connected) errorMessage = '';
+            for (const key of ['connected','directory','projects','sessions','sessionID','models','model','busy','status','messages','permission','form']) {
+              if (Object.prototype.hasOwnProperty.call(payload, key)) state[key] = payload[key];
+            }
+            render();
+          } else if (type === 'selection') {
+            ui.selection.textContent = payload.count ? (payload.count === 1 ? payload.name || 'Выделен 1 объект' : `Выделено: ${payload.count}`) : 'Ничего не выделено';
+            ui.selection.title = payload.name || '';
+          } else if (type === 'error') {
+            pendingPrompt = null;
+            errorMessage = payload.message || 'Произошла ошибка';
+            renderStatus();
+            renderAlerts();
+          } else if (type === 'accepted') {
+            if (pendingPrompt && draftRevision === pendingPrompt.revision && ui.prompt.value === pendingPrompt.value) {
+              ui.prompt.value = '';
+              draftRevision++;
+              sizePrompt();
+            }
+            pendingPrompt = null;
+            renderStatus();
+            errorMessage = '';
+            renderAlerts();
+          } else if (type === 'connection') {
+            if (!payload.connected) pendingPrompt = null;
+            state.connected = !!payload.connected;
+            state.status = payload.message || (state.connected ? 'Готов к вводу' : 'Нет подключения');
+            renderSelectors();
+            renderStatus();
+          }
+        });
+      }
+      render();
+      send('ready');
+    })();
+  </script>
+</body>
+</html>

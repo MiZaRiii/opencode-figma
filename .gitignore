@@ -1,0 +1,7 @@
+node_modules/
+*.log
+*.tmp
+*.key
+.DS_Store
+Thumbs.db
+chat.html

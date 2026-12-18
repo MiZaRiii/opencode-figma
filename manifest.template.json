@@ -1,0 +1,14 @@
+{
+  "name": "OpenCode Companion",
+  "id": "1683917465128374906",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "main": "code.js",
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["ws://localhost:41973"]
+  }
+}

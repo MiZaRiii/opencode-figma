@@ -1,0 +1,16 @@
+{
+  "name": "opencode-figma-companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "build": "node setup.mjs --build",
+    "start": "node setup.mjs --start",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@opencode/client": "2.5.1",
+    "ws": "8.23.3"
+  }
+}

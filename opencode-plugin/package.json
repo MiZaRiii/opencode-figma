@@ -1,0 +1,14 @@
+{
+  "name": "opencode-figma-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./gui-experimental": "./gui-experimental.cjs"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.5.1",
+    "koffi": "3.5.0"
+  }
+}
