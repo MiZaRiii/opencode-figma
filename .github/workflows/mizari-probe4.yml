@@ -1,0 +1,68 @@
+name: Probe build steps
+
+# Checks for a newer stable OpenCode release and builds a signed MiZaRi update for Windows x64.
+# Manual runs rebuild the current upstream version as the next -mizari.N revision (tick force).
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      upstream_version:
+        description: 'OpenCode version, e.g. 2.6.3 (empty = latest stable)'
+        required: false
+        type: string
+      force:
+        description: 'Set true to build a new -mizari.N revision even if this upstream version is already published'
+        required: false
+        default: 'false'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe-build-steps
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      upstream: ${{ steps.plan.outputs.upstream }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      sequence: ${{ steps.plan.outputs.sequence }}
+      revision: ${{ steps.plan.outputs.revision }}
+      reason: ${{ steps.plan.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          UPSTREAM_VERSION: ${{ inputs.upstream_version }}
+          FORCE: ${{ inputs.force }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: node desktop/release/plan.mjs
+
+  build-windows:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      OPENCODE_RUNE_VERSION: ${{ needs.prepare.outputs.version }}
+      OPENCODE_RUNE_BUILD_CHANNEL: stable
+      OPENCODE_RUNE_WINDOW_TITLE: MiZaRi
+      OPENCODE_RUNE_BUNDLE_ID: io.github.mizariii.mizari
+      OPENCODE_RUNE_URL_SCHEME: mizari
+      OPENCODE_NO_PGO: '1'
+      OPENCODE_RUNE_COMMIT: ${{ github.sha }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: echo ok
