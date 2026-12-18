@@ -2,6 +2,8 @@
 
 MiZaRi — персональная сборка **OpenCode Desktop Rune 2.6.3** для Windows x64 с родным чатом и встроенным редактором Figma. Версия сборки выглядит как `2.6.3-mizari.1`: первая часть — версия OpenCode, вторая — ревизия наших патчей.
 
+![Плавающая карточка MiZaRi: Figma и родной чат в тестовом режиме](mizari-floating.png)
+
 ## Установка
 
 1. Скачай `MiZaRi-<версия>-windows-x64-setup.exe` из [последнего выпуска](https://github.com/MiZaRiii/opencode-figma/releases/latest).
