@@ -12,10 +12,10 @@ on:
         required: false
         type: string
       force:
-        description: 'Build a new -mizari.N revision even if this upstream version is already published'
+        description: 'Set true to build a new -mizari.N revision even if this upstream version is already published'
         required: false
-        default: false
-        type: boolean
+        default: 'false'
+        type: string
 
 permissions:
   contents: write
@@ -177,13 +177,13 @@ jobs:
           cat > notes.md <<EOF
           # MiZaRi ${VERSION}
 
-          Сборка OpenCode ${UPSTREAM} с интеграцией Figma и автообновлением MiZaRi.
+          Build of OpenCode ${UPSTREAM} with the Figma workspace and signed MiZaRi updates.
 
-          - Установщик Windows x64: \`MiZaRi-${VERSION}-windows-x64-setup.exe\`
-          - Архив для ручного обновления: \`MiZaRi-${VERSION}-windows-x64.tar.zst\`
-          - Подписанный манифест обновлений: \`mizari-update.json\`
-          - Контрольные суммы: \`SHA256SUMS.txt\`
+          - Windows x64 installer: \`MiZaRi-${VERSION}-windows-x64-setup.exe\`
+          - Manual update archive: \`MiZaRi-${VERSION}-windows-x64.tar.zst\`
+          - Signed update manifest: \`mizari-update.json\`
+          - Checksums: \`SHA256SUMS.txt\`
 
-          Кнопка обновления внутри приложения скачивает следующий подписанный выпуск MiZaRi и сохраняет плагин Figma в профиле OpenCode.
+          The in-app update button downloads the next signed MiZaRi release and keeps the Figma plugin in your OpenCode profile.
           EOF
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "MiZaRi ${VERSION}" --notes-file notes.md --latest
