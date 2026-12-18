@@ -1,0 +1,29 @@
+﻿name: Probe release prepare
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_version:
+        description: 'version'
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: probe-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          UPSTREAM_VERSION: ${{ inputs.upstream_version }}
+          FORCE: 'false'
+          RUN_NUMBER: ${{ github.run_number }}
+        run: node desktop/release/plan.mjs
