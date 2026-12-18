@@ -1,4 +1,4 @@
-﻿name: MiZaRi Windows release
+name: MiZaRi Windows release
 
 # Checks for a newer stable OpenCode release and builds a signed MiZaRi update for Windows x64.
 # Manual runs rebuild the current upstream version as the next -mizari.N revision (tick force).
@@ -14,8 +14,8 @@ on:
       force:
         description: 'Set true to build a new -mizari.N revision even if this upstream version is already published'
         required: false
-        default: 'false'
-        type: string
+        default: false
+        type: boolean
 
 permissions:
   contents: write
